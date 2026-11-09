@@ -80,7 +80,8 @@ $shell = New-Object -ComObject WScript.Shell
 $links = @($startMenuLink); if ($DesktopShortcut) { $links += $desktopLink }
 foreach ($path in $links) {
   $s = $shell.CreateShortcut($path)
-  $s.TargetPath = $exe; $s.WorkingDirectory = $InstallDir; $s.IconLocation = "$exe,0"; $s.Description = 'Atril - EPUB reader'
+  # Start outside the program folder: Windows can't swap a folder that is a process's current directory (in-app updates)
+  $s.TargetPath = $exe; $s.WorkingDirectory = (Join-Path $env:LOCALAPPDATA 'Atril'); $s.IconLocation = "$exe,0"; $s.Description = 'Atril - EPUB reader'
   $s.Save()
 }
 
