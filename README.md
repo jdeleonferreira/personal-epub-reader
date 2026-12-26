@@ -183,7 +183,7 @@ On GitHub, also turn on **Settings → Code security → Secret scanning → Pus
 ## Updates
 
 Atril looks for new versions in this repository's **GitHub Releases** (free, no account or key needed) when it opens
-and every 6 hours. When there is one, it shows **what's new** in every version since yours (the notes come from
+and every half hour, and when you come back to its window. When there is one, it shows **what's new** in every version since yours (the notes come from
 `CHANGELOG.md`) and, next to the version number, an *Update to vX.Y.Z* button. *Check for updates* asks right away;
 *Later* stops asking about that version.
 

@@ -5,6 +5,10 @@ Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+### Fixed
+- **New versions show up sooner.** Atril only looked for updates when it opened and every 6 hours, so a version published
+  a moment later went unnoticed. Now it also looks when you come back to its window and every half hour.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

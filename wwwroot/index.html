@@ -1543,7 +1543,14 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
     }
   };
   setTimeout(() => checkUpdates(false), 4000);
-  setInterval(() => checkUpdates(false), 6 * 3600 * 1000);
+  // Again every half hour and when coming back to the window, but not over a book being read or another dialog
+  let lastCheck = Date.now();
+  const recheck = minutes => {
+    if (Date.now() - lastCheck < minutes * 60000 || document.hidden || $("library").hidden || document.querySelector("dialog[open]")) return;
+    lastCheck = Date.now(); checkUpdates(false);
+  };
+  setInterval(() => recheck(30), 60000);
+  window.addEventListener("focus", () => recheck(5));
 
   /* ---------- Boot ---------- */
   (async () => {

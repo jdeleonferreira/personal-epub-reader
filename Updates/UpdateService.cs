@@ -78,7 +78,7 @@ public sealed class UpdateService(HttpClient http, IOptions<UpdateOptions> optio
         var current = AtrilServer.Version;
         var (can, note) = InstallMode();
         var last = ReadLastResult(current);
-        if (!force && cached is { } c && DateTimeOffset.Now - c.Checked < TimeSpan.FromMinutes(30))
+        if (!force && cached is { } c && DateTimeOffset.Now - c.Checked < TimeSpan.FromMinutes(4))
             return c with { LastUpdate = last };
 
         try
