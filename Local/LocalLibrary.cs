@@ -20,6 +20,10 @@ public sealed class LocalLibrary
     string folder;
 
     public LocalLibrary() => folder = ReadConfig() ?? DefaultFolder;
+    LocalLibrary(string folder) => this.folder = folder;
+
+    /// <summary>A library in a given folder, without reading or changing the user's settings (for the tests).</summary>
+    public static LocalLibrary At(string folder) => new(folder);
 
     public static string DefaultFolder
     {

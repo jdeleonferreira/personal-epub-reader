@@ -1,0 +1,32 @@
+# Builds both programs and runs the tests. On Windows they also check that a converted PDF goes to the Recycle Bin.
+name: Test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Tests
+        run: dotnet test tests --logger "console;verbosity=normal"
+      - name: Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet publish windows/Atril.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o out/Atril
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($f in 'Atril.exe', 'pdfium.dll', 'UglyToad.PdfPig.dll') { if (-not (Test-Path "out/Atril/$f")) { throw "$f is missing" } }

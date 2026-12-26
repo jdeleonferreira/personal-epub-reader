@@ -9,12 +9,20 @@
     <Description>EPUB reader with a local library and Synology NAS access.</Description>
   </PropertyGroup>
 
-  <!-- The Windows app (Microsoft Store) is a separate project inside windows/ -->
+  <!-- PDF to EPUB: PdfPig reads the text, PDFium draws the figures and is the second opinion when checking -->
   <ItemGroup>
-    <Compile Remove="windows/**" />
-    <Content Remove="windows/**" />
-    <None Remove="windows/**" />
-    <EmbeddedResource Remove="windows/**" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
+  </ItemGroup>
+
+  <!-- The Windows app (Microsoft Store) is a separate project inside windows/, and the tests one inside tests/ -->
+  <ItemGroup>
+    <Compile Remove="windows/**;tests/**" />
+    <Content Remove="windows/**;tests/**" />
+    <None Remove="windows/**;tests/**" />
+    <EmbeddedResource Remove="windows/**;tests/**" />
   </ItemGroup>
 
 </Project>

@@ -22,6 +22,8 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2210.55" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
   </ItemGroup>
 
   <!-- Code and web app shared with the browser version -->
@@ -29,6 +31,7 @@
     <Compile Include="..\AtrilServer.cs" Link="Shared\AtrilServer.cs" />
     <Compile Include="..\Synology\*.cs" LinkBase="Shared\Synology" />
     <Compile Include="..\Local\*.cs" LinkBase="Shared\Local" />
+    <Compile Include="..\Pdf\*.cs" LinkBase="Shared\Pdf" />
     <Compile Include="..\Updates\*.cs" LinkBase="Shared\Updates" />
     <Content Include="..\wwwroot\**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
