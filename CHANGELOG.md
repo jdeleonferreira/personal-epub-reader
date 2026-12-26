@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
 ### Added
 - **PDF to EPUB.** The new **PDF to EPUB** button converts PDF files of this computer and adds them to the library, with
   their chapters, images, program listings and cover. It works on this computer, without online services.
