@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using Atril.Local;
+using Atril.Pdf;
 using Atril.Synology;
 using Atril.Updates;
 using Microsoft.AspNetCore.Builder;
@@ -77,6 +78,7 @@ public static class AtrilServer
         builder.Services.AddSingleton<QuickConnectResolver>();
         builder.Services.AddSingleton<SynologyService>();
         builder.Services.AddSingleton<LocalLibrary>();
+        builder.Services.AddSingleton<PdfConverter>();
         builder.Services.Configure<UpdateOptions>(builder.Configuration.GetSection("Updates"));
         builder.Services.AddSingleton(o);
         builder.Services.AddSingleton<UpdateService>();
@@ -169,6 +171,26 @@ public static class AtrilServer
         });
 
         local.MapDelete("/book", (LocalLibrary l, string file) => { l.Delete(file); return Results.Ok(); });
+
+        // ---------- PDF to EPUB ----------
+        // Start → ask for the status until it's ready → the page opens the EPUB → finish (saves it and deletes the PDF)
+        var pdf = app.MapGroup("/api/pdf").AddEndpointFilter(async (ctx, next) =>
+        {
+            if (!Authorized(ctx.HttpContext)) return Results.StatusCode(403);
+            try { return await next(ctx); }
+            catch (ConvertException e) { return Results.Json(new { error = e.Message }, statusCode: 400); }
+            catch (LocalLibraryException e) { return Results.Json(new { error = e.Message }, statusCode: 400); }
+            catch (UnauthorizedAccessException) { return Results.Json(new { error = "No permission to use that file or folder." }, statusCode: 400); }
+            catch (FileNotFoundException) { return Results.Json(new { error = "File not found." }, statusCode: 404); }
+            catch (IOException e) { return Results.Json(new { error = "Disk error: " + e.Message }, statusCode: 500); }
+        });
+
+        pdf.MapGet("/files", (string? path) => Results.Ok(PdfConverter.List(path)));
+        pdf.MapPost("/convert", (PdfConverter c, PdfRequest p) => Results.Ok(c.Start(p.Path)));
+        pdf.MapGet("/convert/{id}", (PdfConverter c, string id) => Results.Ok(c.Status(id)));
+        pdf.MapDelete("/convert/{id}", (PdfConverter c, string id) => { c.Cancel(id); return Results.Ok(); });
+        pdf.MapGet("/convert/{id}/epub", (PdfConverter c, string id) => Results.File(c.EpubPath(id), "application/epub+zip"));
+        pdf.MapPost("/convert/{id}/finish", async (PdfConverter c, string id, FinishRequest p, CancellationToken ct) => Results.Ok(await c.FinishAsync(id, p.Opened, ct)));
 
         // ---------- Synology ----------
         var nas = app.MapGroup("/api/synology").AddEndpointFilter(async (ctx, next) =>
@@ -274,3 +296,6 @@ public static class AtrilServer
 public record FolderChange(string Folder, bool Move);
 public record NewFolder(string Parent, string Name);
 public record ImportRequest(string Path);
+public record PdfRequest(string Path);
+/// <param name="Opened">The page opened the EPUB with Atril's reader without problems.</param>
+public record FinishRequest(bool Opened);

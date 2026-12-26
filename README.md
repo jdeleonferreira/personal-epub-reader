@@ -71,6 +71,24 @@ The chosen path is stored in `%LOCALAPPDATA%\Atril\config.json` (Windows) or `~/
 The browser only keeps each book's record (title, cover) and your reading progress.
 When Atril runs without its server (plain web version), books are stored inside the browser.
 
+## PDF to EPUB
+
+**PDF to EPUB** converts PDF files of this computer into books for the library. Choose one or several in the list (or with
+*Choose with Windows…* in the Windows app). Everything happens on this computer, without any online service.
+
+- Paragraphs are put back together across lines, columns and pages; page numbers and running headers are left out.
+- Chapters come from the PDF's bookmarks or, without them, from its headings.
+- Photos, drawings and tables are kept as images; program listings keep their line breaks. The first page is the cover.
+
+**The PDF is deleted only when the EPUB passes every check.** The EPUB is read again from disk and compared with the PDF
+using a different engine (PDFium) than the one the text came from: valid file, every page there and in order, at least
+98.5% of the letters and 95% of the words, readable text, paragraphs in one piece, images that open, contents that lead
+somewhere, and every chapter opening in Atril's reader. On Windows the PDF goes to the **Recycle Bin** (drives without
+one, like network folders, delete it for good); on Linux and macOS it is deleted for good.
+
+If anything fails, the PDF stays where it is and Atril says why. *Add the EPUB anyway* adds the book and also keeps the PDF.
+Scanned PDFs, books with many formulas and PDFs whose fonts give the wrong letters are always kept.
+
 ## Highlights
 
 Select text while reading and choose a color to highlight it. Tap a highlight to change its color, copy it or remove it.
@@ -227,13 +245,15 @@ It only listens on `localhost`: other computers on the network can't use it.
 | `Synology/QuickConnectResolver.cs` | Finds the NAS through QuickConnect |
 | `Synology/SynologyService.cs` | Session, listing and download with File Station |
 | `Synology/CredentialStore.cs` | Saved Synology password, encrypted (Data Protection + DPAPI on Windows) |
+| `Pdf/` | PDF to EPUB: reading the PDF, writing the EPUB, checking it and deleting the PDF |
+| `tests/` | Tests of the converter: `dotnet test tests` |
 | `Updates/UpdateService.cs` | Looks for new versions in GitHub Releases and installs them in the Windows app |
 | `.github/workflows/release.yml` | Builds and publishes a GitHub Release for every `vX.Y.Z` tag |
 | `windows/` | Windows app (WebView2): `install.ps1` installs it; `package.ps1` and `STORE.md` for an optional Microsoft Store release |
 
 ### Endpoints
 
-Every `/api/local`, `/api/synology` and `/api/update` route requires the `X-Atril` header, so other websites
+Every `/api/local`, `/api/pdf`, `/api/synology` and `/api/update` route requires the `X-Atril` header, so other websites
 open in the browser can't use them.
 
 | Route | What it does |
@@ -247,6 +267,11 @@ open in the browser can't use them.
 | `POST /api/local/books?name=` | Save an EPUB in the folder |
 | `GET /api/local/external?path=` | Windows app: read an `.epub` opened with a double click, without copying it |
 | `POST /api/local/import` | Windows app: copy into the library an `.epub` opened with a double click |
+| `GET /api/pdf/files?path=` | PDF files of a folder |
+| `POST /api/pdf/convert` | Start converting a PDF (`{ "path" }`) |
+| `GET/DELETE /api/pdf/convert/{id}` | Progress and checks, or cancel |
+| `GET /api/pdf/convert/{id}/epub` | The converted EPUB, before adding it |
+| `POST /api/pdf/convert/{id}/finish` | Add it to the library and, if every check passed and `{ "opened": true }`, delete the PDF |
 | `GET /api/synology/status` | Whether it's connected |
 | `POST /api/synology/connect` | Find the NAS and sign in (`{ "quickConnectId", "username", "password", "otp", "remember" }`); with no username, uses the saved password |
 | `POST /api/synology/disconnect` | Sign out and forget the password (also the saved one) |

@@ -148,6 +148,20 @@ sealed class MainWindow : Form
                         Send(new { type = "folderPicked", path = d.SelectedPath });
                 }
                 break;
+
+            case "pickPdf":
+                using (var d = new OpenFileDialog
+                {
+                    Title = "Choose the PDF files to convert",
+                    Filter = "PDF files (*.pdf)|*.pdf",
+                    Multiselect = true,
+                    InitialDirectory = initial != null && Directory.Exists(initial) ? initial : ""
+                })
+                {
+                    if (d.ShowDialog(this) == DialogResult.OK)
+                        Send(new { type = "pdfPicked", paths = d.FileNames });
+                }
+                break;
         }
     }
 

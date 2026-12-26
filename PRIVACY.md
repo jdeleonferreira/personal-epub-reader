@@ -1,6 +1,6 @@
 # Atril privacy policy
 
-*Last updated: November 9, 2026*
+*Last updated: December 26, 2026*
 
 Atril is an EPUB book reader. This policy explains which data it uses and where that data stays.
 In short: **Atril doesn't collect, send or sell personal data. It has no accounts, ads or analytics.**
@@ -10,6 +10,8 @@ In short: **Atril doesn't collect, send or sell personal data. It has no account
 Everything stays on your own device and is only used by Atril:
 
 - **Your books:** the EPUB files you open or download are saved in the folder you choose (by default `Documents\Atril`).
+- **PDF files you convert:** they are read and turned into EPUB on your device. When the result passes every check, Atril deletes
+  the PDF (on Windows it goes to the Recycle Bin).
 - **Your library and reading progress:** title, author, cover thumbnail, the page you're on, the passages you highlight and your reading settings (theme, font, size).
 - **What Atril works out about each book**, to spot duplicates and sort them by topic: ISBN and identifiers, estimated
   length, knowledge area and topic. It is computed on your device; the book's text is never sent anywhere.

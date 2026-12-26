@@ -192,6 +192,30 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
 .upd-foot .msg { flex: 1; min-width: 180px; font-size: 13px; color: var(--muted); }
 .upd-foot .msg.err { color: var(--danger); }
 
+/* ---------- PDF to EPUB ---------- */
+#pdfDlg { border: 1px solid var(--line); border-radius: var(--radius); padding: 0; width: min(640px, calc(100vw - 32px)); max-height: min(84vh, 760px); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgb(0 0 0 / .45); }
+#pdfDlg[open] { display: flex; flex-direction: column; }
+#pdfDlg::backdrop { background: rgb(10 14 20 / .45); }
+#pdfPick { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+#pdfPick[hidden], #pdfJobs[hidden] { display: none; }
+#pdfDlg .dir-foot > span { color: var(--muted); }
+.nas-list label { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 7px; cursor: pointer; }
+.nas-list label:hover { background: var(--bg); }
+.nas-list input { width: 16px; height: 16px; margin: 0 1px; flex: none; accent-color: var(--accent); }
+.pdf-job { padding: 12px 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.pdf-job + .pdf-job { border-top: 1px solid var(--line); }
+.pdf-job b { font-weight: 600; overflow-wrap: anywhere; }
+.pdf-job .st { color: var(--muted); font-size: 13px; }
+.pdf-job.bad .st { color: var(--danger); }
+.pdf-job .bar { flex: none; height: 4px; }
+.pdf-job details { font-size: 13px; color: var(--muted); }
+.pdf-job summary { cursor: pointer; }
+.pdf-job ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.pdf-job li.no { color: var(--danger); }
+.pdf-job .acts { display: flex; gap: 8px; }
+.pdf-job .acts:empty { display: none; }
+.pdf-job .acts .btn { padding: 4px 10px; font-size: 13px; }
+
 /* ---------- Synology ---------- */
 #nasDlg { border: 1px solid var(--line); border-radius: var(--radius); padding: 0; width: min(640px, calc(100vw - 32px)); max-height: min(78vh, 720px); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgb(0 0 0 / .45); }
 #nasDlg[open] { display: flex; flex-direction: column; }
@@ -261,6 +285,10 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
       <button class="btn" id="nasBtn" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><circle cx="12" cy="16.5" r="1.2"/></svg>
         Synology
+      </button>
+      <button class="btn" id="pdfBtn" type="button" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M13 3l5 5v3M13 3v5h5M14 17h7m-3-3 3 3-3 3"/></svg>
+        PDF to EPUB
       </button>
       <input type="file" id="fileInput" accept=".epub,application/epub+zip" multiple hidden>
     </div>
@@ -380,6 +408,29 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
   <nav class="crumbs" id="nasCrumbs" aria-label="Current folder" hidden></nav>
   <div class="nas-body" id="nasBody"></div>
   <div class="nas-foot" id="nasFoot"></div>
+</dialog>
+
+<dialog id="pdfDlg" aria-labelledby="pdfTitle">
+  <div class="nas-head">
+    <h2 id="pdfTitle">PDF to EPUB</h2>
+    <button class="nas-x" id="pdfClose" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="pdfPick">
+    <div class="dir-acc" id="pdfAcc"></div>
+    <div class="dir-path"><button class="btn" id="pdfUp" type="button">↑ Up</button><code id="pdfPath"></code></div>
+    <div class="nas-body" id="pdfBody"></div>
+  </div>
+  <div class="nas-body" id="pdfJobs" hidden></div>
+  <div class="dir-foot">
+    <span id="pdfNote" role="status"></span>
+    <div class="row-btns">
+      <button class="btn" id="pdfNative" type="button" hidden>Choose with Windows…</button>
+      <button class="btn" id="pdfMore" type="button" hidden>Convert more</button>
+      <button class="btn" id="pdfCancel" type="button" hidden>Cancel</button>
+      <button class="btn primary" id="pdfGo" type="button" disabled>Convert</button>
+      <button class="btn primary" id="pdfDone" type="button" hidden>Done</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="updDlg" aria-labelledby="updTitle">
@@ -576,6 +627,10 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
   }
   async function importFiles(files) {
     const list = [...files].filter(f => /\.epub$/i.test(f.name) || f.type === "application/epub+zip");
+    if (!list.length && loc.enabled && [...files].some(f => /\.pdf$/i.test(f.name))) {
+      // The page isn't told where a dropped file is, so Atril couldn't delete it after converting it
+      await pdfOpen(); $("pdfNote").textContent = "Choose the PDF here to convert it."; return;
+    }
     if (!list.length) { toast("Only .epub files can be opened"); return; }
     let last, added = 0; const dups = [];
     for (const f of list) {
@@ -1096,7 +1151,7 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
 
   /* ---------- Books folder: sync and choose ---------- */
   function showFolder() {
-    $("folderBar").hidden = !loc.enabled;
+    $("folderBar").hidden = !loc.enabled; $("pdfBtn").hidden = !loc.enabled;
     $("locPath").textContent = loc.folder || ""; $("locPath").title = loc.folder || "";
     $("dropWhere").textContent = loc.enabled ? "They're saved in your books folder" : "They're saved in this browser";
   }
@@ -1195,16 +1250,179 @@ select.cat:hover, select.cat:focus { border-color: var(--line); color: var(--ink
     finally { btn.disabled = false; }
   };
 
+  /* ---------- PDF to EPUB ----------
+     The server converts each PDF and checks the EPUB against it (/api/pdf). Then this page opens the EPUB with the
+     reader, as a last check, and asks the server to finish: save it in the books folder and delete the PDF.
+     The PDF is never deleted if a check fails, the book is already in the library or the page is closed before. */
+  const app = window.chrome && window.chrome.webview; // only in the Windows app (see below)
+  const pdf = { path: null, parent: null, chosen: new Map(), jobs: [], running: false, stop: false };
+  async function pdfApi(path, opts = {}) {
+    let r;
+    try { r = await fetch("/api/pdf" + path, { method: opts.method, headers: { "X-Atril": "1", ...(opts.json ? { "Content-Type": "application/json" } : {}) }, body: opts.json ? JSON.stringify(opts.json) : undefined }); }
+    catch { throw new Error("Can't reach the Atril server."); }
+    if (r.ok) return r;
+    let j = {}; try { j = await r.json(); } catch {}
+    throw new Error(j.error || `Error ${r.status}`);
+  }
+  const isWindows = /Windows/.test(navigator.userAgent);
+  function pdfView(jobs) {
+    $("pdfPick").hidden = jobs; $("pdfJobs").hidden = !jobs;
+    $("pdfNative").hidden = jobs || !app; $("pdfGo").hidden = jobs;
+    $("pdfCancel").hidden = !jobs || !pdf.running; $("pdfMore").hidden = $("pdfDone").hidden = !jobs || pdf.running;
+    $("pdfNote").textContent = jobs ? (pdf.running ? "You can close this window: the conversion goes on." : "")
+      : `Each EPUB is checked against its PDF. If everything is right, the PDF ${isWindows ? "goes to the Recycle Bin" : "is deleted"}; if not, it stays where it is.`;
+  }
+  async function pdfOpen() {
+    if (!$("pdfDlg").open) $("pdfDlg").showModal();
+    if (pdf.running) { pdfView(true); return; }
+    pdf.chosen.clear(); pdfCount(); pdfView(false);
+    await pdfGoTo(pdf.path || ls.get("pdfFolder", null));
+  }
+  function pdfCount() { const n = pdf.chosen.size; $("pdfGo").disabled = !n; $("pdfGo").textContent = n > 1 ? `Convert ${n} PDFs` : "Convert"; }
+  async function pdfGoTo(path) {
+    let d, files;
+    try {
+      d = await (await localApi("/browse" + (path ? "?path=" + encodeURIComponent(path) : ""))).json();
+      files = d.path ? await (await pdfApi("/files?path=" + encodeURIComponent(d.path))).json() : [];
+    } catch (e) { if (path && !pdf.path) return pdfGoTo(null); toast(e.message); return; }
+    pdf.path = d.path; pdf.parent = d.parent; ls.set("pdfFolder", d.path);
+    $("pdfPath").textContent = d.path || "Choose a place"; $("pdfPath").title = d.path || ""; $("pdfUp").disabled = !d.path;
+    const sc = $("pdfAcc"); sc.innerHTML = "";
+    for (const s of d.shortcuts) { const b = document.createElement("button"); b.type = "button"; b.textContent = s.name; b.title = s.path; b.onclick = () => pdfGoTo(s.path); sc.appendChild(b); }
+    const ul = document.createElement("ul"); ul.className = "nas-list";
+    for (const f of files) {
+      const li = document.createElement("li"); li.innerHTML = `<label><input type="checkbox"><span class="n"></span><span class="s">${(f.size / 1048576).toFixed(1)} MB</span></label>`;
+      li.querySelector(".n").textContent = f.name;
+      const box = li.querySelector("input"); box.checked = pdf.chosen.has(f.path);
+      box.onchange = () => { box.checked ? pdf.chosen.set(f.path, f.name) : pdf.chosen.delete(f.path); pdfCount(); };
+      ul.appendChild(li);
+    }
+    for (const f of d.folders) {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.className = "dir"; b.innerHTML = `${ico.dir}<span class="n"></span>`; b.querySelector(".n").textContent = f.name; b.onclick = () => pdfGoTo(f.path);
+      li.appendChild(b); ul.appendChild(li);
+    }
+    $("pdfBody").innerHTML = files.length || d.folders.length ? "" : '<div class="nas-msg">No PDF files or folders here.</div>';
+    if (ul.children.length) $("pdfBody").appendChild(ul);
+    $("pdfBody").scrollTop = 0;
+  }
+  function pdfDraw(j) {
+    const el = j.el;
+    el.className = "pdf-job" + (j.bad ? " bad" : "");
+    el.querySelector(".st").textContent = j.text;
+    const bar = el.querySelector(".bar"); bar.hidden = j.share == null; if (j.share != null) bar.firstChild.style.width = Math.round(j.share * 100) + "%";
+    const det = el.querySelector("details"); det.hidden = !j.checks; if (j.checks && !det.dataset.done) {
+      det.dataset.done = "1"; det.open = !!j.bad;
+      for (const c of j.checks) { const li = document.createElement("li"); if (!c.ok) li.className = "no"; li.textContent = `${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`; det.querySelector("ul").appendChild(li); }
+    }
+    const acts = el.querySelector(".acts"); acts.innerHTML = "";
+    for (const [label, fn] of j.actions || []) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label; b.onclick = fn; acts.appendChild(b); }
+  }
+  function pdfSet(j, changes) { Object.assign(j, changes); pdfDraw(j); }
+  // Opens the EPUB with the reader's own engine: every chapter must load and the first and last must display
+  async function pdfTryReader(buf) {
+    const box = document.createElement("div"); box.style.cssText = "position:fixed;left:-3000px;top:0;width:700px;height:900px"; document.body.appendChild(box);
+    const b = ePub(buf.slice(0), { replacements: "blobUrl" });
+    const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error("it took too long to open")), ms); })]).finally(() => clearTimeout(t)); };
+    try {
+      await limit(b.opened, 60000);
+      const items = b.spine.spineItems;
+      if (!items.length) throw new Error("it has no chapters");
+      const nav = await limit(b.loaded.navigation, 20000);
+      if (!nav.toc.length) throw new Error("it has no table of contents");
+      for (const it of items) { const root = await limit(it.load(b.load.bind(b)), 20000); if (!root || !root.querySelector("body *")) throw new Error("a chapter is empty"); it.unload(); }
+      const r = b.renderTo(box, { width: 700, height: 900, flow: "paginated" });
+      await limit(r.display(), 30000);
+      if (items.length > 1) await limit(r.display(items[items.length - 1].href), 30000);
+      r.destroy();
+    } finally { b.destroy(); box.remove(); }
+  }
+  // opened: whether the reader could open it. The server only deletes the PDF when that and all its checks are right
+  async function pdfFinish(j, buf, opened) {
+    let done;
+    const save = async () => { done = await (await pdfApi(`/convert/${j.id}/finish`, { method: "POST", json: { opened } })).json(); return done.file; };
+    try {
+      const rec = await importBuffer(buf, j.name.replace(/\.pdf$/i, "") + ".epub", null, null, { checkDuplicates: true, save });
+      const open = [["Open the book", () => { $("pdfDlg").close(); openBook(rec.id); }]];
+      if (done.pdfDeleted) pdfSet(j, { share: null, actions: open, bad: false, text: `Added to your library. ${done.recycled ? "The PDF is in the Recycle Bin." : "The PDF was deleted."}` });
+      else pdfSet(j, { share: null, actions: open, bad: false, text: `Added to your library. The PDF wasn't deleted: ${done.keptBecause}.` });
+      if (!$("library").hidden) await renderLibrary();
+    } catch (e) {
+      if (!done) await pdfApi(`/convert/${j.id}`, { method: "DELETE" }).catch(() => {});
+      if (e instanceof DuplicateBook) pdfSet(j, { share: null, actions: [["Open the book", () => { $("pdfDlg").close(); openBook(e.existing.id); }]], bad: false, text: `${e.message} It wasn't added again and the PDF wasn't deleted.` });
+      else if (done) { pdfSet(j, { share: null, bad: false, actions: [], text: `Saved in your books folder. ${done.pdfDeleted ? (done.recycled ? "The PDF is in the Recycle Bin." : "The PDF was deleted.") : "The PDF wasn't deleted."}` }); syncFolder(); }
+      else throw e;
+    }
+  }
+  async function pdfConvert(j) {
+    try {
+      let s = await (await pdfApi("/convert", { method: "POST", json: { path: j.path } })).json();
+      j.id = s.id;
+      while (s.state === "running") {
+        const step = { "Reading the PDF": 0, "Writing the EPUB": 1, "Checking the EPUB": 2 }[s.stage] || 0;
+        pdfSet(j, { text: s.pages ? `${s.stage}… page ${s.page} of ${s.pages}` : `${s.stage}…`, share: s.pages ? (step + s.page / s.pages) / 3 : 0 });
+        await new Promise(r => setTimeout(r, 400));
+        if (pdf.stop) { await pdfApi(`/convert/${j.id}`, { method: "DELETE" }); throw new Error("Canceled."); }
+        s = await (await pdfApi(`/convert/${j.id}`)).json();
+      }
+      if (s.state === "failed") { pdfApi(`/convert/${j.id}`, { method: "DELETE" }).catch(() => {}); throw new Error(s.error); }
+      const checks = s.checks;
+      const load = async () => (await pdfApi(`/convert/${j.id}/epub`)).arrayBuffer();
+      const anyway = ["Add the EPUB anyway", async () => { pdfSet(j, { actions: [] }); try { await pdfFinish(j, await load(), false); } catch (e) { pdfSet(j, { text: e.message, actions: [] }); } }];
+      if (s.state === "rejected") {
+        pdfSet(j, { share: null, checks, bad: true, text: "The check found problems, so the EPUB wasn't added and the PDF is still in its place.", actions: s.canAdd ? [anyway] : [] });
+        return;
+      }
+      pdfSet(j, { text: "Opening the EPUB in the reader…", share: .99 });
+      const buf = await load();
+      try { await pdfTryReader(buf); checks.push({ name: "It opens in Atril's reader", ok: true, detail: "every chapter" }); }
+      catch (e) {
+        checks.push({ name: "It opens in Atril's reader", ok: false, detail: e && e.message || "error" });
+        pdfSet(j, { share: null, checks, bad: true, text: "The reader couldn't open the EPUB, so it wasn't added and the PDF is still in its place.", actions: [anyway] });
+        return;
+      }
+      j.checks = checks;
+      await pdfFinish(j, buf, true);
+    } catch (e) { pdfSet(j, { share: null, bad: true, text: `${e.message} The PDF is still in its place.`, actions: [] }); }
+  }
+  async function pdfRun(list) {
+    if (pdf.running || !list.length) return;
+    pdfDiscard(); pdf.running = true; pdf.stop = false;
+    $("pdfJobs").innerHTML = "";
+    pdf.jobs = list.map(([path, name]) => {
+      const el = document.createElement("div");
+      el.innerHTML = '<b></b><span class="st"></span><span class="bar" hidden><i></i></span><details hidden><summary>What was checked</summary><ul></ul></details><div class="acts"></div>';
+      el.querySelector("b").textContent = name; $("pdfJobs").appendChild(el);
+      const j = { path, name, el, text: "Waiting…", share: null }; pdfDraw(j); return j;
+    });
+    pdfView(true);
+    for (const j of pdf.jobs) { if (pdf.stop) pdfSet(j, { text: "Canceled. The PDF is still in its place." }); else await pdfConvert(j); }
+    pdf.running = false;
+    if ($("pdfDlg").open) pdfView(true);
+    else toast(`${plural(pdf.jobs.length, "PDF", "PDFs")} processed`, { label: "See the result", fn: () => { $("pdfDlg").showModal(); pdfView(true); } });
+  }
+  // EPUBs with problems that the user decided not to add
+  function pdfDiscard() { for (const j of pdf.jobs) if (j.id && j.bad) pdfApi(`/convert/${j.id}`, { method: "DELETE" }).catch(() => {}); pdf.jobs = []; }
+  $("pdfBtn").onclick = pdfOpen;
+  $("pdfClose").onclick = () => $("pdfDlg").close();
+  $("pdfDone").onclick = () => $("pdfDlg").close();
+  $("pdfDlg").addEventListener("close", () => { if (!pdf.running) pdfDiscard(); });
+  $("pdfUp").onclick = () => pdfGoTo(pdf.parent || null);
+  $("pdfGo").onclick = () => pdfRun([...pdf.chosen]);
+  $("pdfMore").onclick = pdfOpen;
+  $("pdfCancel").onclick = () => { pdf.stop = true; $("pdfNote").textContent = "Canceling…"; };
+
   /* ---------- Windows app (WebView2) ----------
      Atril's window and the page talk through messages:
-       page → app: {type:"ready"}, {type:"pickFolder", initial}
-       app → page: {type:"folderPicked", path}, {type:"openFile", path} */
-  const app = window.chrome && window.chrome.webview;
+       page → app: {type:"ready"}, {type:"pickFolder", initial}, {type:"pickPdf", initial}
+       app → page: {type:"folderPicked", path}, {type:"pdfPicked", paths}, {type:"openFile", path} */
   if (app) {
     $("dirNative").hidden = false;
     $("dirNative").onclick = () => app.postMessage({ type: "pickFolder", initial: dir.path || loc.folder || null });
+    $("pdfNative").onclick = () => app.postMessage({ type: "pickPdf", initial: pdf.path || null });
     app.addEventListener("message", async ev => {
       const m = ev.data || {};
+      if (m.type === "pdfPicked" && m.paths && m.paths.length) { if (!$("pdfDlg").open) $("pdfDlg").showModal(); pdfRun(m.paths.map(p => [p, fileName(p.replace(/\\/g, "/"))])); }
       if (m.type === "folderPicked" && m.path) { if (!$("dirDlg").open) $("dirDlg").showModal(); await dirGo(m.path); }
       if (m.type === "openFile" && m.path) await openExternalFile(m.path);
     });

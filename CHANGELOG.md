@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 
+### Added
+- **PDF to EPUB.** The new **PDF to EPUB** button converts PDF files of this computer and adds them to the library, with
+  their chapters, images, program listings and cover. It works on this computer, without online services.
+- **The PDF is deleted only if everything is right.** Each EPUB is compared with its PDF page by page and opened in the
+  reader; if every check passes, the PDF goes to the Recycle Bin. If something fails, the PDF stays and Atril says why.
+  Scanned PDFs, books with many formulas and PDFs with unreadable text are always kept.
+
 ## [1.3.1] - 2026-11-09
 
 ### Fixed
